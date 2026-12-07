@@ -113,7 +113,7 @@ input[type=radio],input[type=checkbox]{accent-color:var(--k)}
 <nav id="nav" aria-label="Stations"></nav>
 <main id="main"></main>
 <div id="melding" role="status"></div>
-<p class="klein">Je werk wordt alleen op dit apparaat bewaard. Er gaat niets naar internet. Werk je op een leencomputer, kies dan na het downloaden van je bewijs voor <button id="wis" style="min-height:34px;padding:3px 10px;font-size:15px">Wis mijn werk</button></p>
+<p class="klein">Je werk wordt alleen op dit apparaat bewaard. Er gaat niets naar internet. <span id="wisdeel" hidden>Werk je op een leencomputer, kies dan na het downloaden van je bewijs voor <button id="wis" style="min-height:34px;padding:3px 10px;font-size:15px">Wis mijn werk</button></span></p>
 </div>
 <script>
 "use strict";
@@ -161,7 +161,7 @@ const SPORTEN=["Voetbal","Dansen","Fitness","Zwemmen","Vechtsport","Iets anders"
 const hero=i=>`<div class="hero"><svg viewBox="0 0 56 56" aria-hidden="true"><path fill="#fff" d="${ICOON[i]}"/></svg><div><h2>${TITEL[i][0]}</h2><p>${TITEL[i][1]}</p></div></div>`;
 const krant=()=>`<div class="krant"><div class="kop">De schoolsite · Sport</div><div class="in"><h3 id="k_titel">${esc(V("titel")||"Jouw titel")}</h3><div id="k_tekst">${V("artikel").trim()?V("artikel").split(/\n+/).map(a=>`<p>${esc(a)}</p>`).join(""):"<p class=klein>Hier verschijnt jouw artikel terwijl je typt.</p>"}</div></div></div>`;
 function feest(){for(let i=0;i<60;i++){const d=document.createElement("i");d.className="snipper";d.style.left=Math.random()*100+"vw";d.style.background=SNIPPERS[i%4];d.style.animationDelay=Math.random()*.6+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),3000);}}
-function stand(){const w=$("#wis");if(w){w.disabled=!S.klaar;w.title=S.klaar?"":"Pas na het downloaden van je bewijs";}$("#rang").textContent=S.verbeter?"Je hebt je tekst verbeterd":"Doel: je tweede versie is beter";$("#pct").textContent=S.open+" van 8 stations";$("#balk").style.width=S.open*12.5+"%";}
+function stand(){const w=$("#wis"),wd=$("#wisdeel");if(wd)wd.hidden=S.st<1;if(w){w.disabled=!S.klaar;w.title=S.klaar?"":"Pas na het downloaden van je bewijs";}$("#rang").textContent=S.verbeter?"Je hebt je tekst verbeterd":"Doel: je tweede versie is beter";$("#pct").textContent=S.open+" van 8 stations";$("#balk").style.width=S.open*12.5+"%";}
 
 /* kennisvragen: [vraag, antwoorden, goede]. Twee per stelling, voor en na met andere vragen. */
 const VOOR=[
@@ -366,7 +366,7 @@ function klok(){if(!S.begon){$("#klok").textContent="De klok staat stil tot je s
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.kies!==undefined){const {pre,i}=b.dataset;S.v[zelfk(pre)+i]=b.dataset.kies;bewaar();b.parentNode.querySelectorAll("button").forEach(x=>{x.disabled=true;x.setAttribute("aria-pressed",x===b)});$("#q_"+pre+i).innerHTML=blok(pre,+i);}else if(b.dataset.sport){S.sport=b.dataset.sport;bewaar();document.querySelectorAll("[data-sport]").forEach(x=>x.setAttribute("aria-pressed",x===b));}else if(b.dataset.st!==undefined){meet();S.st=+b.dataset.st;bewaar();teken();}else if(b.dataset.a&&A[b.dataset.a])A[b.dataset.a]();});
 function invoer(e){const k=e.target.dataset.k;if(!k)return;if(e.type==="input")bekijk(e.target,e);S.v[k]=e.target.type==="checkbox"?e.target.checked:e.target.value;if(k==="vb_soort")$("#vb_tip").innerHTML=vbTip();if(k==="artikel"){const w=woorden(e.target.value);$("#teller").textContent=w;$("#wbalk").style.width=Math.min(100,w/.8)+"%";}if((k==="artikel"||k==="titel")&&$(".krant")){const t=document.createElement("div");t.innerHTML=krant();$(".krant").replaceWith(t.firstChild);}bewaar();}
 document.addEventListener("input",invoer);document.addEventListener("change",invoer);
-$("#wis").addEventListener("click",()=>{const b=$("#wis");if(!S.klaar){zeg("Wissen kan pas als je je bewijs hebt gedownload.");return;}if(b.dataset.zeker){try{localStorage.removeItem(KEY)}catch(e){}S=leeg();delete b.dataset.zeker;b.textContent="Wis mijn werk";teken();}else{b.dataset.zeker=1;b.textContent="Zeker weten? Klik nog eens";}});
+$("#wis").addEventListener("click",()=>{const b=$("#wis");if(S.st<1)return;if(!S.klaar){zeg("Wissen kan pas als je je bewijs hebt gedownload.");return;}if(b.dataset.zeker){try{localStorage.removeItem(KEY)}catch(e){}S=leeg();delete b.dataset.zeker;b.textContent="Wis mijn werk";teken();}else{b.dataset.zeker=1;b.textContent="Zeker weten? Klik nog eens";}});
 /* knippen, kopiëren, plakken en slepen uit. Selecteren blijft aan, voor voorleessoftware. */
 let meldTimer;
 function zeg(t){const m=$("#melding");m.textContent=t;clearTimeout(meldTimer);meldTimer=setTimeout(()=>m.textContent="",3500);}

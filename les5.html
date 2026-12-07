@@ -136,7 +136,7 @@ input[type=file]{width:100%;padding:10px;border:1.5px dashed var(--muted);border
 <nav id="nav" aria-label="Stations"></nav>
 <main id="main"></main>
 <div id="melding" role="status"></div>
-<p class="klein">Je werk wordt alleen op dit apparaat bewaard. Er gaat niets naar internet. Werk je op een leencomputer, kies dan na het downloaden van je bewijs voor <button id="wis" style="min-height:34px;padding:3px 10px;font-size:15px">Wis mijn werk</button></p>
+<p class="klein">Je werk wordt alleen op dit apparaat bewaard. Er gaat niets naar internet. <span id="wisdeel" hidden>Werk je op een leencomputer, kies dan na het downloaden van je bewijs voor <button id="wis" style="min-height:34px;padding:3px 10px;font-size:15px">Wis mijn werk</button></span></p>
 </div>
 <script>
 "use strict";
@@ -201,7 +201,7 @@ const SNIPPERS=SNIP;
 const hero=i=>`<div class="hero">${EMO?`<span class="emo" aria-hidden="true">${EMO[i]}</span>`:`<svg viewBox="0 0 56 56" aria-hidden="true"><path fill="#fff" d="${ICOON[ICO[i]]}"/></svg>`}<div><h2>${TITEL[i][0]}</h2><p>${TITEL[i][1]}</p></div></div>`;
 const route=()=>`<div class="route" aria-label="Jouw route in vijf lessen">${ROUTE.map((r,i)=>`<div class="${i+1<LESNR?"af":i+1===LESNR?"nu":""}"><b>${i+1<LESNR?"✓ ":""}Les ${i+1}</b><span>${r}</span></div>`).join("")}</div>`;
 function feest(){for(let i=0;i<90;i++){const d=document.createElement("i");d.className="snipper";d.style.left=Math.random()*100+"vw";d.style.background=SNIPPERS[i%SNIPPERS.length];d.style.animationDelay=Math.random()*.8+"s";d.style.borderRadius=THEMA_KIND==="kerst"?"50%":"2px";d.style.width=d.style.height=(5+Math.random()*7)+"px";document.body.appendChild(d);setTimeout(()=>d.remove(),3200);}}
-function stand(){const w=$("#wis");if(w){w.disabled=!S.klaar;w.title=S.klaar?"":"Pas na het downloaden van je bewijs";}$("#rang").textContent=RANG;$("#pct").textContent=S.open+" van "+N+" stations";$("#balk").style.width=S.open*100/N+"%";}
+function stand(){const w=$("#wis"),wd=$("#wisdeel");if(wd)wd.hidden=S.st<1;if(w){w.disabled=!S.klaar;w.title=S.klaar?"":"Pas na het downloaden van je bewijs";}$("#rang").textContent=RANG;$("#pct").textContent=S.open+" van "+N+" stations";$("#balk").style.width=S.open*100/N+"%";}
 function scorebord(){const i=S.st,r=MIN[i]*60-Math.floor(S.tijd[i]/1000),a=Math.abs(r),laat=r<0;
  $("#fase").textContent=FASE[i];$("#bl_t").textContent=laat?"Extra tijd":"Tijd";$("#b_tijd").textContent=(laat?"+":"")+Math.floor(a/60)+":"+String(a%60).padStart(2,"0");$("#bord_t").classList.toggle("laat",laat);
  const w=SCHRIJF.includes(i);$("#bl_w").textContent=w?"Woorden":"Station";$("#b_w").textContent=w?woordenNu()+" / "+(typeof WMINF==="function"?WMINF():WMIN):(i+1)+" / "+N;}
@@ -411,7 +411,7 @@ function invoer(e){const el=e.target,k=el.dataset.k;if(!k)return;if(e.type==="in
  if(typeof naInvoer==="function")naInvoer(k,el);bewaar();}
 document.addEventListener("input",invoer);document.addEventListener("change",invoer);
 document.addEventListener("change",e=>{if(e.target.id==="bestand"&&e.target.files[0])bestandLezen(e.target.files[0]);});
-$("#wis").addEventListener("click",()=>{const b=$("#wis");if(!S.klaar){zeg("Wissen kan pas als je je bewijs hebt gedownload.");return;}if(b.dataset.zeker){try{localStorage.removeItem(KEY)}catch(e){}S=leeg();delete b.dataset.zeker;b.textContent="Wis mijn werk";teken();}else{b.dataset.zeker=1;b.textContent="Zeker weten? Klik nog eens";}});
+$("#wis").addEventListener("click",()=>{const b=$("#wis");if(S.st<1)return;if(!S.klaar){zeg("Wissen kan pas als je je bewijs hebt gedownload.");return;}if(b.dataset.zeker){try{localStorage.removeItem(KEY)}catch(e){}S=leeg();delete b.dataset.zeker;b.textContent="Wis mijn werk";teken();}else{b.dataset.zeker=1;b.textContent="Zeker weten? Klik nog eens";}});
 
 setInterval(klok,30000);setInterval(meet,1000);["blur","focus","pagehide"].forEach(x=>addEventListener(x,meet));document.addEventListener("visibilitychange",meet);deco();teken();
 </script>
