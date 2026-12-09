@@ -2,6 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
+<meta name="versie" content="1.4">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:">
 <title>Nieuwjaarsles 4: nakijken en herschrijven · mavo 3</title>
@@ -152,17 +153,20 @@ const TITEL=[["Wat je meenam","Je les 3 en de feedback die erbij hoort, als begi
 const MINTIJD=[30,90,90,150,30];
 const SCHRIJF=[3],WMIN=30;
 const BLOK=[0,0,0,1,1,1,2],BLOKNAAM=["inleiding","kern","slot"],BLOKMIN=[30,45,10];
-const WMINF=()=>BLOKMIN[blokNr()],woordenNu=()=>woorden(V("h_nw"));
+const WMINF=()=>BLOKMIN[blokNr()],woordenNu=()=>wEcht(V("h_nw"));
 const VELDNAAM={f_sterk:"je typwerk bij sterk punt",f_verbeter:"je typwerk bij verbeterpunt",f_stap:"je typwerk bij volgende stap",n_adv:"je advies aan de schrijver",z_adv:"je advies aan jezelf",h_nw:"je herschreven blok",h_typ:"je blok",h_waarom:"je uitleg",r_goed:"je terugblik",r_mee:"je voornemen"};
 const leeg=()=>({tijd:Array(NAMEN.length).fill(0),weg:Array(NAMEN.length).fill(0),wegk:Array(NAMEN.length).fill(0),signaal:[],wis_:0,klaar:false,begon:false,plak:0,st:0,open:0,v:{},pog:{},terug:{},hulp:{},moet:{},verplicht:{},start:Date.now(),bew:null,bw:null,eerste:null});
 
+const DOCENT=/docent/i.test(location.hash);
 let S=leeg();
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.v){S=Object.assign(leeg(),o);if(!("begon" in o))S.begon=true;}}catch(e){}
-const bewaar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!DOCENT)try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.v){S=Object.assign(leeg(),o);if(!("begon" in o))S.begon=true;}}catch(e){}
+const bewaar=()=>{if(DOCENT)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const V=(k,d="")=>S.v[k]===undefined?d:S.v[k];
 const woorden=t=>(String(t).trim().match(/\S+/g)||[]).length;
+/* telt alleen echte woorden: herhaling telt niet mee (tegen "ja ja ja" en lorem ipsum) */
+const wEcht=t=>{const w=String(t).toLowerCase().match(/\p{L}{2,}/gu)||[];return Math.min(w.length,Math.round(new Set(w).size*2.2));};
 /* een punt in een afkorting, getal of webadres is geen zinseinde */
 const zinnen=t=>{const veilig=String(t).replace(/\n+/g,"\n")
  .replace(/(?<![\p{L}])(bijv|bv|b\.v|o\.a|d\.w\.z|i\.p\.v|t\.o\.v|m\.a\.w|ca|nr|dr)\./giu,m=>m.replace(/\./g,"\u0001"))
@@ -179,7 +183,7 @@ const mmss=ms=>{const t=Math.round(ms/1000);return Math.floor(t/60)+":"+String(t
 /* signalen die op niet zelf typen kunnen wijzen. Geen bewijs van AI. */
 const vorige={},reeks={};
 function signaal(soort,k){if(S.signaal.some(x=>x.soort===soort&&x.veld===k))return;S.signaal.push({soort,veld:k,min:Math.round((Date.now()-S.start)/60000)});bewaar();waarschuw();}
-function waarschuw(){const w=$("#ai");if(!w)return;w.innerHTML=S.signaal.length?`<div class="fb fout"><b>Let op: mogelijk AI of overgenomen tekst.</b> Er kwam tekst sneller of in grotere stukken binnen dan bij gewoon typen (${[...new Set(S.signaal.map(x=>VELDNAAM[x.veld]||"een antwoord"))].join(", ")}). Dit staat in je bewijs. Gebruikte je spraakinvoer of een ander hulpmiddel? Zeg dat dan tegen je docent.</div>`:"";}
+function waarschuw(){const w=$("#ai");if(!w)return;w.innerHTML=S.signaal.length?`<div class="fb tip"><b>Let op.</b> Er kwam tekst in grotere stukken of sneller binnen dan bij gewoon typen (${[...new Set(S.signaal.map(x=>VELDNAAM[x.veld]||"een antwoord"))].join(", ")}). Dit is genoteerd in je bewijs. Gebruikte je spraakinvoer of woordvoorspelling? Zeg dat dan tegen je docent.</div>`:"";}
 function bekijk(el,e){const k=el.dataset.k;if(!el.matches("textarea,input[type=text]")||k==="naam"||k==="b_url"||k==="th_url")return;
  const oud=V(k).length,erbij=el.value.length-oud,nu=Date.now();
  if(erbij<0)S.wis_=(S.wis_||0)-erbij;
@@ -222,7 +226,7 @@ const HC=[
  /(!|\bkom\b|\bmeld\b|\bpraat\b|doe mee|schrijf je|\bhelp\b|geef je op|\bneem\b|\blaat\b|\bvertel\b|\bkies\b|\bzet\b)/i
 ];
 /* geen trucs: te kort, of hetzelfde lange woord steeds weer */
-function stuf(t){const m={};(String(t).toLowerCase().match(/[\p{L}]{5,}/gu)||[]).forEach(w=>m[w]=(m[w]||0)+1);const grens=zinnen(t).length<=1?3:4;return Object.values(m).some(n=>n>=grens);}
+function stuf(t){const m={};(String(t).toLowerCase().match(/[\p{L}]{5,}/gu)||[]).forEach(w=>m[w]=(m[w]||0)+1);const grens=zinnen(t).length<=1?3:6;return Object.values(m).some(n=>n>=grens);}
 function heeft(d,t){t=String(t);if(d!==7&&(woorden(t)<5||stuf(t)))return false;
  if(d===2)return /\b(want|omdat)\b\s+\S+\s+\S+\s+\S+/i.test(t)&&/\b(vind|volgens mij|denk|ben ik)\b/i.test(t);
  if(d===3){const z=t.replace(/\b(19|20)\d\d\b/g,"");return /\b(19|20)\d\d\b/.test(t)&&/(\d|helft|kwart|derde)/i.test(z)&&/(onderzoek|blijkt|volgens|meldde|cijfers)/i.test(t)&&woorden(t)>=8&&/\b(dat|volgens|meldde)\b(\s+\S+){4,}/i.test(t);}
@@ -247,10 +251,10 @@ function procesTabel(){return `<h2>Leerproces</h2><table>${rijen("Pogingen bij c
 const vorm=(...x)=>x;
 
 const unieke=t=>new Set((String(t).toLowerCase().match(/\p{L}+/gu)||[])).size;
-const tijdOk=()=>{const w=(typeof MINTIJD!=="undefined"&&MINTIJD[S.st])||0,r=Math.ceil(w-S.tijd[S.st]/1000);if(r>0){meld("tip","Neem de tijd voor dit station. Controleren kan over nog "+(r>60?Math.ceil(r/60)+" minuten":r+" seconden")+".");return false;}return true;};
+const tijdOk=()=>{const w=(S.geenfb&&S.st===0)?10:(typeof MINTIJD!=="undefined"&&MINTIJD[S.st])||0,r=Math.ceil(w-S.tijd[S.st]/1000);if(r>0){meld("tip","Neem de tijd voor dit station. Controleren kan over nog "+(r>60?Math.ceil(r/60)+" minuten":r+" seconden")+".");return false;}return true;};
 
 /* ---------- onderdelen van een artikel: theorie, oefenfragmenten (verzonnen, kerstthema) ---------- */
-const PUNTEN=["de aanleiding voor het schrijven van je artikel","het doel van je artikel","je mening over blijven sporten, met een argument","een feit uit de bron die je zelf hebt gezocht","een voordeel van sporten","een tip om niet te stoppen","een oproep aan de lezers"];
+const PUNTEN=["de aanleiding voor het schrijven van je artikel","het doel van je artikel","je mening over blijven sporten, met een reden (want …)","een feit uit de bron die je zelf hebt gezocht","een voordeel: wat sporten oplevert, zonder ‘ik vind’","een tip: hoe je iets aanpakt, zodat je niet stopt","een oproep: wat de lezer nu moet doen, met een moment (bijvoorbeeld volgende week)"];
 const CAT=[
 {naam:"de aanleiding",
  th:"<p><b>Wat het is:</b> de reden waarom je dit nu schrijft. Iets wat net gebeurd is, wat je zag of wat de lezer herkent.</p><p><b>Niet genoeg:</b> ‘Kerst is leuk’ of ‘het is bijna kerst’. Dat kan altijd en zegt dus niets.</p><p><b>Wel genoeg:</b> een moment of een gebeurtenis. Wie, wat, wanneer.</p><p><b>Begin bijvoorbeeld met:</b> Gisteren … / Vorige week … / Onlangs hoorde ik dat …</p>",
@@ -326,9 +330,10 @@ function deco(){const kerst=THEMA_KIND==="kerst",b=document.createElement("div")
 function poort(id,fouten,goed){
   S.pog[id]=(S.pog[id]||0)+1;
   if(!fouten.length){meld("goed",goed||"<b>Goed.</b> Het volgende station is open.");openVerder();return;}
-  const moet=S.pog[id]%FOUTMAX===0;
+  if(S.pog[id]>=POORTMAX){S.moet[id]=false;S.hulp[id+" na "+POORTMAX+"x fout doorgelaten"]=true;clearInterval(vtTimer);const o=$("#vt");if(o)o.remove();const kn=POORT[S.st]?$("[data-a="+POORT[S.st][1]+"]"):null;if(kn)kn.disabled=false;meld("tip","<b>Je mag verder.</b> Je zat er "+POORTMAX+" keer naast. Vraag je docent om hulp bij dit onderdeel.");bewaar();openVerder();return;}
+  const moet=!!POORT[S.st]&&S.pog[id]%FOUTMAX===0;
   if(moet){S.moet[id]=true;S.verplicht[id]=(S.verplicht[id]||0)+1;}
-  meld("fout","<b>Nog niet.</b> "+fouten.join(" ")+(moet?" Lees eerst de theorie hieronder.":' <div class="rij"><button data-a="terug">Terug naar de theorie</button></div>'));bewaar();
+  meld("fout","<b>Nog niet.</b> "+fouten.join(" ")+(moet?" Lees eerst de theorie hieronder.":POORT[S.st]?' <div class="rij"><button data-a="terug">Terug naar de theorie</button></div>':""));bewaar();
   if(moet){verplichtLezen();$("#vt").scrollIntoView({block:"start",behavior:"smooth"});}
 }
 let vtTimer;
@@ -346,24 +351,24 @@ function verplichtLezen(){
 }
 
 let meldTimer;
-function zeg(t){const m=$("#melding");m.textContent=t;clearTimeout(meldTimer);meldTimer=setTimeout(()=>m.textContent="",3500);}
+function zeg(t){const m=$("#melding");m.textContent=t;clearTimeout(meldTimer);meldTimer=setTimeout(()=>m.textContent="",7000);}
 function stop(e){e.preventDefault();S.plak=(S.plak||0)+1;bewaar();zeg("Kopiëren en plakken staat uit. Typ het in je eigen woorden.");}
 ["copy","cut","paste","drop"].forEach(n=>document.addEventListener(n,stop,true));
 ["dragstart","contextmenu"].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),true));
 document.addEventListener("beforeinput",e=>{if(["insertFromPaste","insertFromDrop","insertFromYank","insertFromPasteAsQuotation"].includes(e.inputType))stop(e);},true);
 /* ---------- les 4: inhoud ---------- */
-const PK=["de aanleiding","het doel","je mening met een argument","een feit uit je bron","een voordeel","een tip","een oproep"];
+const PK=["de aanleiding","het doel","je mening met een reden (want …)","een feit uit je bron","een voordeel: wat de lezer eraan heeft","een tip: hoe je iets aanpakt","een oproep: wat de lezer nu moet doen, met een moment"];
 function bewijsOpslaan(o){const t=(x,m)=>tekst(x,m||1500);S.bw={titel:t(o.titel,200),inl:t(o.inleiding),kern:t(o.kern),slot:t(o.slot),punten:(Array.isArray(o.punten)?o.punten:[]).slice(0,7).map(x=>t(x,500)),woorden:+o.woorden||0,focus:t(o.focus&&o.focus.naam,100),volgende:t(o.volgende,600)};}
 const blokNr=()=>V("zwak")===""?0:BLOK[+V("zwak")];
 const zwak=()=>V("zwak")===""?null:+V("zwak");
 const blokTekst=()=>{const b=S.bw;if(!b)return V("h_typ");return [b.inl,b.kern,b.slot][blokNr()];};
 const VB={titel:"Goede voornemens: begin klein",p:["Gisteren vroeg mijn zus of ik ook voornemens heb voor het nieuwe jaar. Daarom schrijf ik dit artikel. Met dit artikel wil ik jullie overhalen om klein te beginnen. Ik vind kleine voornemens beter, want grote voornemens zijn na twee weken vaak weer vergeten.","Veel jongeren stoppen snel met hun voornemen. Een voordeel van een klein voornemen is dat je het elke dag kunt volhouden. Mijn vriend begin met tien minuten lezen per dag. Omdat dat wel lukt.","Gewoon doen dus. Kom ook en kies vandaag nog één klein voornemen!"]};
 const AAN=[1,1,1,0,1,0,1];
-const POORT={1:["nakijk","c1"],2:["zelf","c2"]},FOUTMAX=2;
+const POORT={1:["nakijk","c1"],2:["zelf","c2"]},FOUTMAX=2,POORTMAX=3;
 const LEESSTOF={nakijk:()=>["Zo kijk je een artikel na",PK.map((p,i)=>`<p><b>${p[0].toUpperCase()+p.slice(1)}:</b> ${CAT[i].th.replace(/<\/?p>/g," ")}</p>`).join("")],zelf:()=>["Zo kijk je je eigen artikel na","<p>Een punt telt alleen als de zin zelf laat zien wat het punt vraagt. Zoek bij elk punt de zin en lees hem als een lezer die je niet kent.</p>"+PK.map((p,i)=>`<p><b>${p}:</b> ${CAT[i].th.replace(/<\/?p>/g," ")}</p>`).join("")]};
 const bestandKaart=()=>{const b=S.bw;return kaart(`<h2>Eerst je bewijsbestand van les 3</h2><p>Kies het bestand dat je na les 3 downloadde. Het wordt alleen in deze browser gelezen, er gaat niets naar internet en je naam wordt niet overgenomen.</p>${S.bew==="geen"?'<div class="fb tip">Je gaat verder zonder bestand. Je typt straks zelf een stuk van je artikel over.</div>':`<label for="bestand">Bewijsbestand van les 3</label><input type="file" id="bestand" accept=".html,text/html"><div id="bestand_status" class="fb ${b?"goed":""}" role="status">${b?"Je bestand is gelezen.":""}</div>`}${b?`<div class="fb info"><b>Je artikel van les 3:</b> ${esc(b.titel)||"(geen titel)"}, ${b.woorden} woorden, ${b.punten.filter(Boolean).length} van 7 punten aangewezen.${b.volgende?"<br>Dit nam je mee: “"+esc(b.volgende)+"”":""}</div>`:""}${S.bew?"":'<div class="rij"><button data-a="geenbest">Ik heb mijn bestand niet</button></div>'}`);};
 const R=[
-/* 0 terugblik */()=>bestandKaart()+kaart(`<h2>De feedback op les 3</h2><p>Typ de feedback van je docent over. Plakken kan niet.</p>${veld("f_sterk","Dit ging goed",2)}${veld("f_verbeter","Dit moet beter",2)}${veld("f_stap","Dit is jouw volgende stap",2)}${knoppen("c0","Naar de nakijkbeurt")}`),
+/* 0 terugblik */()=>bestandKaart()+kaart(`<h2>De feedback op les 3</h2><p>Typ de feedback van je docent over. Plakken kan niet.</p>${veld("f_sterk","Dit ging goed",2)}${veld("f_verbeter","Dit moet beter",2)}${veld("f_stap","Dit is jouw volgende stap",2)}${S.geenfb?'<div class="fb tip">Je gaat verder zonder feedback. Dat staat in je bewijs. Download aan het eind van de les je bewijs en lever het op tijd in, dan kan je docent je feedback geven.</div>':'<div class="rij"><button data-a="geenfb">Ik heb geen feedback gekregen</button></div>'}${knoppen("c0","Naar de nakijkbeurt")}`),
 /* 1 nakijkbeurt */()=>kaart(`<h2>Kijk dit artikel na</h2><p>Een leerling schreef dit nieuwjaarsartikel voor de website van school. De opdracht vroeg om deze punten: ${PK.join(", ")}.</p><div class="tekst" id="theorie"><h3 style="margin-top:0">${VB.titel}</h3>${VB.p.map(a=>`<p>${a}</p>`).join("")}</div>`)+
  kaart(`<h3 style="margin-top:0">a. Vink aan wat erin staat.</h3>${PK.map((p,i)=>vink("n"+i,p)).join("")}${kies("n_taal","b. In welke zin staat een werkwoordfout?",["Ik vind kleine voornemens beter, want …","Mijn vriend begin met tien minuten lezen per dag.","Een voordeel van een klein voornemen is dat je het elke dag kunt volhouden."])}${kies("n_zin","c. Welke zin is niet af?",["Omdat dat wel lukt.","Kom ook en kies vandaag nog één klein voornemen!","Gewoon doen dus."])}${veld("n_adv","d. Geef de schrijver één advies. Begin met: Je wint een punt als je …",2)}${knoppen("c1","Vergelijk met de docent")}`),
 /* 2 jouw artikel */()=>{const b=S.bw;return kaart(`<h2>Nu jouw eigen artikel</h2><p>Zelfde regels. Bij elk punt: staat er echt een zin die het punt laat zien? Een punt telt alleen als de zin zelf het laat zien.</p>${b?`<div class="tekst" id="theorie"><h3 style="margin-top:0">${esc(b.titel)}</h3>${[b.inl,b.kern,b.slot].filter(Boolean).map(a=>`<p>${esc(a)}</p>`).join("")}</div>`:'<div id="theorie"></div><div class="fb tip">Zonder bestand kijk je naar je artikel op papier of in je hoofd. Beantwoord de vragen eerlijk.</div>'}`)+
@@ -371,21 +376,21 @@ const R=[
 /* 3 herschrijf */()=>{const w=zwak();if(w===null)return kaart("<h2>Kies eerst je zwakste punt</h2><p>Ga terug naar station 3.</p>");const bn=blokNr(),tek=blokTekst(),ontbr=BLOK.map((x,i)=>x===bn?i:-1).filter(i=>i>=0);
  return kaart(`<h2>Herschrijf je ${BLOKNAAM[bn]}</h2><p>Je zwakste punt is <b>${PK[w]}</b>, en dat staat in je ${BLOKNAAM[bn]}. Je schrijft het hele blok opnieuw, minstens ${BLOKMIN[bn]} woorden. In dit blok moeten staan: ${ontbr.map(i=>PK[i]).join(", ")}.</p><div class="fb info"><b>Beginzinnen bij ${PK[w]}:</b> ${CAT[w].zin.map(esc).join(" · ")}</div>${S.bw&&tek?`<p class="tekst"><b>Je blok nu:</b> ${esc(tek)}</p>`:veld("h_typ","Typ je "+BLOKNAAM[bn]+" uit les 3 over, of schrijf hem nu.",4)}`)+
  kaart(`${veld("h_nw","Je nieuwe "+BLOKNAAM[bn],7)}<p><b id="w_h">${woorden(V("h_nw"))}</b> van minimaal ${BLOKMIN[bn]} woorden</p>${veld("h_waarom","Wat is er nu beter? Begin met: Nu staat er …",2)}${knoppen("c3","Controleer mijn blok")}`);},
-/* 4 bewijs */()=>kaart(`<h2>Terugkijken</h2>${veld("r_goed","Wat is je gelukt bij het nakijken van je eigen werk? Wees concreet.",2)}${veld("r_mee","Wat doe je anders in de toetstraining van les 5? Maak het concreet.",2)}`)+kaart(`<h2>Bestand voor les 5</h2><p>In les 5 lees je dit bestand in. Je docent leest het ook.</p>${veld("naam","Voornaam, achternaam en klas (komt alleen in je download)")}<div class="rij"><button class="p" data-a="download">Download mijn bewijs</button></div><div id="fb" class="fb" role="status"></div>`)
+/* 4 bewijs */()=>kaart(`<h2>Terugkijken</h2>${veld("r_goed","Wat is je gelukt bij het nakijken van je eigen werk? Wees concreet.",2)}${veld("r_mee","Wat doe je anders in de toetstraining van les 5? Maak het concreet.",2)}`)+kaart(`<h2>Bestand voor les 5</h2><p>In les 5 lees je dit bestand in. Je docent leest het ook.</p>${veld("naam","Voornaam, achternaam en klas (komt alleen in je download)")}<div class="fb tip"><b>Lever je bewijs vandaag in bij je docent.</b> Dan kan je docent er feedback op geven. Zonder bewijs krijg je die feedback niet.</div><div class="rij"><button class="p" data-a="download">Download mijn bewijs</button></div><div id="fb" class="fb" role="status"></div>`)
 ];
 function naInvoer(k){if(k==="h_nw"){const t=$("#w_h");if(t)t.textContent=woorden(V("h_nw"));}}
 const A=Object.assign({},GEM,{begin(){S.begon=true;S.start=Date.now();tik=Date.now();bewaar();teken();},
- geenbest(){S.bew="geen";bewaar();teken();},
- c0(){const f=[];if(!S.bew)f.push("Kies je bestand, of kies: Ik heb mijn bestand niet.");if(["f_sterk","f_verbeter","f_stap"].some(k=>unieke(V(k))<5))f.push("Typ bij elk van de drie vakken minstens een hele zin over.");if(f.length)return meld("fout",f.join(" "));meld("goed","<b>Goed.</b> Nu kijk je een artikel na.");openVerder();},
+ geenbest(){S.bew="geen";bewaar();teken();},geenfb(){S.geenfb=true;S.hulp["geen feedback ontvangen"]=true;bewaar();teken();},
+ c0(){const f=[];if(!S.bew)f.push("Kies je bestand, of kies: Ik heb mijn bestand niet.");if(!S.geenfb&&["f_sterk","f_verbeter","f_stap"].some(k=>unieke(V(k))<5))f.push("Typ bij elk van de drie vakken minstens een hele zin over. Heb je geen feedback gekregen? Kies dan: Ik heb geen feedback gekregen.");if(f.length)return meld("fout",f.join(" "));meld("goed","<b>Goed.</b> Nu kijk je een artikel na.");openVerder();},
  c1(){if(!V("n_taal")||!V("n_zin")||unieke(V("n_adv"))<6)return meld("tip","Beantwoord eerst a tot en met d.");const aF=AAN.filter((a,i)=>!!V("n"+i)!==!!a).length,mis=aF+(V("n_taal")!=="1")+(V("n_zin")!=="0");if(S.eerste===null)S.eerste=mis;
   poort("nakijk",mis?[`Je zit er ${mis} keer naast, bij vraag ${[aF&&"a",V("n_taal")!=="1"&&"b",V("n_zin")!=="0"&&"c"].filter(Boolean).join(", ")}.`]:[],"<b>Je keek na als een docent.</b><br>Wel in de tekst: aanleiding, doel, mening met argument, voordeel en oproep.<br>Niet in de tekst: een feit met getal (‘veel jongeren’ is geen getal) en een tip (‘Gewoon doen dus’ zegt niet hoe).<br>Werkwoordfout: vriend begin<b>t</b>. Niet af: ‘Omdat dat wel lukt.’");},
  c2(){if(PK.some((p,i)=>V("z"+i)===""))return meld("tip","Beantwoord bij alle zeven punten de vraag.");if(V("zwak")===""||unieke(V("z_adv"))<6)return meld("tip","Kies je zwakste punt en schrijf een advies van minstens zes woorden.");
   const b=S.bw,fout=[];if(b)PK.forEach((p,i)=>{if(V("z"+i)==="0"&&!(b.punten[i]&&heeft(i,b.punten[i])))fout.push(p);});
   poort("zelf",fout.length?[`Bij ${fout.join(", ")} noem je het sterk, maar de zin laat niet zien wat het punt vraagt. Kijk nog eens streng, of kies Staat er, maar zwak.`]:[],"<b>Eerlijk nagekeken.</b> Nu herschrijf je je zwakste blok.");},
- c3(){const w=zwak(),bn=blokNr(),t=V("h_nw"),f=[],n=woorden(t),oud=blokTekst();if(!oud||woorden(oud)<3)f.push("Typ eerst je blok uit les 3 over.");if(n<BLOKMIN[bn])f.push(`Je hebt ${n} woorden, nog ${BLOKMIN[bn]-n} te gaan.`);
+ c3(){const w=zwak(),bn=blokNr(),t=V("h_nw"),f=[],n=wEcht(t),oud=blokTekst();if(!oud||woorden(oud)<3)f.push("Typ eerst je blok uit les 3 over.");if(n<BLOKMIN[bn])f.push(`Je hebt ${n} woorden, nog ${BLOKMIN[bn]-n} te gaan.`);
   const mis=BLOK.map((x,i)=>x===bn?i:-1).filter(i=>i>=0&&!heeft(i,t)).map(i=>PK[i]);if(mis.length)f.push("Er mist nog: "+mis.join(", ")+".");if(oud&&verschil(oud,t)<6)f.push("Je blok lijkt te veel op het oude. Schrijf het echt opnieuw.");if(unieke(V("h_waarom"))<5)f.push("Leg in een hele zin uit wat beter is.");
   S.pog.her=(S.pog.her||0)+1;bewaar();
-  if(f.length){if(S.pog.her>=4&&n>=Math.round(BLOKMIN[bn]*.6)){S.hulp.her=true;meld("tip",f.join(" ")+" Je mag verder. Je docent kijkt volgende les met je mee.");openVerder();return;}return meld("fout",f.join(" "));}
+  if(f.length){if(S.pog.her>=3&&n>=Math.round(BLOKMIN[bn]*.4)){S.hulp.her=true;meld("tip",f.join(" ")+" Je mag verder. Je docent kijkt volgende les met je mee.");openVerder();return;}return meld("fout",f.join(" "));}
   S.blok={naam:BLOKNAAM[bn],voor:oud,na:t,waarom:V("h_waarom"),punt:PK[w]};bewaar();meld("goed","<b>Je blok is sterker.</b> Vergelijk het met het oude.");openVerder();feest();},
  download(){const f=[];if(unieke(V("r_goed"))<4||unieke(V("r_mee"))<4)f.push("Beantwoord beide vragen in een hele zin.");if(!V("naam").trim())f.push("Vul je naam en klas in.");if(f.length)return meld("fout",f.join(" "));downloadKlaar("bewijs nieuwjaar les 4",rapport());}
 });
@@ -414,6 +419,42 @@ document.addEventListener("change",e=>{if(e.target.id==="bestand"&&e.target.file
 $("#wis").addEventListener("click",()=>{const b=$("#wis");if(S.st<1)return;if(!S.klaar){zeg("Wissen kan pas als je je bewijs hebt gedownload.");return;}if(b.dataset.zeker){try{localStorage.removeItem(KEY)}catch(e){}S=leeg();delete b.dataset.zeker;b.textContent="Wis mijn werk";teken();}else{b.dataset.zeker=1;b.textContent="Zeker weten? Klik nog eens";}});
 
 setInterval(klok,30000);setInterval(meet,1000);["blur","focus","pagehide"].forEach(x=>addEventListener(x,meet));document.addEventListener("visibilitychange",meet);deco();teken();
+
+/* ===== DOCENTMODUS: open het bestand met #docent achter het adres. Alles staat open, controles worden overgeslagen, niets wordt bewaard. ===== */
+if(DOCENT){(function(){
+ const N=typeof NAMEN!=="undefined"?NAMEN.length:8;
+ const NM=i=>typeof NAMEN!=="undefined"?NAMEN[i]:(typeof TITEL!=="undefined"?TITEL[i][0]:"");
+ if(typeof MINTIJD!=="undefined"&&MINTIJD.fill)MINTIJD.fill(0);
+ S.begon=true;S.open=N-1;
+ const LANG="Dit is een voorbeeldtekst van de docent om de les te doorlopen. Gisteren hoorde ik dat veel klasgenoten stoppen met hun hobby. Daarom wil ik jullie overhalen om samen te blijven doen wat je leuk vindt. Ik vind dat een goed plan, want je maakt er vrienden mee en je blijft in beweging. Uit onderzoek van het CBS uit 2024 blijkt dat 6 op de 10 ondervraagde jongeren twee keer per week sporten. Een voordeel is dat je er beter van slaapt. Mijn tip is om samen met een vriend af te spreken. Kom deze week eens mee naar de training!";
+ const KORT="Dit is een voorbeeldantwoord van de docent met verschillende woorden erin.";
+ const bar=document.createElement("div");bar.id="docbalk";
+ bar.setAttribute("style","position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#111;color:#fff;padding:8px 12px;font:14px system-ui,sans-serif;display:flex;gap:8px;flex-wrap:wrap;align-items:center");
+ bar.innerHTML='<b>DOCENTMODUS</b><span>Alles open, controles overgeslagen, niets bewaard.</span><button type="button" data-doc="vorig">&#9664; Vorig station</button><button type="button" data-doc="vul">Vul dit station in</button><button type="button" data-doc="volg">Volgend station &#9654;</button><span id="docst"></span>';
+ document.body.appendChild(bar);
+ const naar=i=>{S.st=Math.max(0,Math.min(N-1,i));S.open=N-1;teken();window.scrollTo(0,0);};
+ function vul(){
+  document.querySelectorAll("#main [data-k]").forEach(el=>{
+   const tag=el.tagName,ty=(el.type||"").toLowerCase(),k=el.dataset.k||el.id||"";
+   if(ty==="radio"){const g=document.querySelectorAll('#main input[type=radio][name="'+el.name+'"]');if(g[0]===el&&![...g].some(x=>x.checked)){el.checked=true;el.dispatchEvent(new Event("change",{bubbles:true}));}return;}
+   if(ty==="checkbox"){if(!el.checked){el.checked=true;el.dispatchEvent(new Event("change",{bubbles:true}));}return;}
+   if(tag==="SELECT"){if(el.selectedIndex<1&&el.options.length>1){el.selectedIndex=1;el.dispatchEvent(new Event("change",{bubbles:true}));}return;}
+   if((tag==="TEXTAREA"||tag==="INPUT")&&!el.value){
+    el.value=/^naam/.test(k)?"Docent (docentmodus)":/jaar/.test(k)?"2024":/url/.test(k)?"cbs.nl":/b_org/.test(k)?"CBS":/b_feit/.test(k)?"Uit onderzoek van het CBS uit 2024 blijkt dat 6 op de 10 ondervraagde jongeren twee keer per week sporten.":(tag==="TEXTAREA"&&(+el.rows>=6||/artikel|inl|kern|slot|h_nw|e_nw/.test(k)))?LANG:KORT;
+    el.dispatchEvent(new Event("input",{bubbles:true}));}
+  });
+  document.querySelectorAll("#main .schaal").forEach(g=>{if(!g.querySelector("[aria-pressed=true]")){const b=g.querySelector("button[data-kies='1']");if(b)b.click();}});
+ }
+ bar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();const a=b.dataset.doc;if(a==="vorig")naar(S.st-1);else if(a==="volg")naar(S.st+1);else if(a==="vul")vul();});
+ /* na elke controleknop: station openen en leesstop weghalen, ook als de controle zelf nog "nog niet" zegt */
+ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.closest("#docbalk"))return;const a=b.dataset.a||"";
+  if(/^(c\d+|vroeg)$/.test(a)){setTimeout(()=>{try{S.moet={};if(typeof vtTimer!=="undefined")clearInterval(vtTimer);const o=document.getElementById("vt");if(o)o.remove();openVerder();const f=document.getElementById("fb");if(f&&f.className.indexOf("goed")<0){f.className="fb info";f.innerHTML="<b>Docentmodus:</b> controle overgeslagen. Het volgende station is open.";}}catch(x){}},0);}
+ });
+ try{const r0=rapport;rapport=function(){return String(r0.apply(this,arguments)).replace("<body>",'<body><h2 style="color:#b00">DOCENTMODUS: dit bewijs is niet door een leerling gemaakt</h2>');};}catch(x){}
+ setInterval(()=>{const e=document.getElementById("docst");if(e)e.textContent="Station "+(S.st+1)+" van "+N+": "+NM(S.st);},400);
+ try{signaal=function(){};}catch(x){}
+ teken();
+})();}
 </script>
 </body>
 </html>
